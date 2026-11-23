@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NETTARA|KNOW YOUR WORTH.OWN YOUR FUTURE</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the main content</a>
+
+  <header>
+    <h1>NETTARA </h1>
+    <p class="note"> Track everything you own and everything you owe.</p>
+    <nav class="main-nav">
+    <a href="#overview">Overview</a>
+    <a href="#add-record">Add Record</a>
+    <a href="#records">My Records</a>
+</nav>
+  </header>
+
+  <main id="main">
+    <section id="overview">
+    <section class="card" aria-labelledby="items-title">
+      <h2 id="items-title">Your Wealth Dashboard</h2>
+      <p class="note">keep track of your assets and liabilities.</p>
+      <div class="dashboard">
+
+    <div class="card">
+        <h3>Total Net Worth</h3>
+        <p id="net-worth">KSh 0.00</p>
+    </div>
+
+    <div class="card">
+        <h3>Total Assets</h3>
+        <p id="total-assets">KSh 0.00</p>
+    </div>
+
+    <div class="card">
+        <h3>Total Liabilities</h3>
+        <p id="total-liabilities">KSh 0.00</p>
+    </div>
+
+    <div class="card">
+        <h3>Investments</h3>
+        <p id="total-investments">KSh 0.00</p>
+    </div>
+
+</div>
+<h2 id="add-record">Add a Financial Record</h2>
+
+<form id="finance-form">
+
+    <label for="record-name">Record name</label>
+    <input
+        type="text"
+        id="record-name"
+        placeholder="e.g. Savings account"
+        required
+    >
+
+    <label for="record-type">Record type</label>
+    <select id="record-type" required>
+        <option value="asset">Asset</option>
+        <option value="investment">Investment</option>
+        <option value="liability">Liability</option>
+    </select>
+
+    <label for="record-amount">Amount (KSh)</label>
+    <input
+        type="number"
+        id="record-amount"
+        min="1"
+        placeholder="Enter amount"
+        required
+    >
+
+    <button type="submit">Add Record</button>
+
+</form>
+
+<p id="form-message" role="status"></p>
+<h2 id="records">Your Financial Records</h2>
+
+<div id="records-list">
+    <p>No financial records added yet.</p>
+</div>
+      <p id="items-status" class="status" role="status" aria-live="polite"></p>
+      <ul id="items-list" class="list"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>NETTARA | KNOW YOUR WORTH. OWN YOUR FUTURE</p>
+    <p>Your complete financial picture ,all in one place: <a href="practice/index.html">Town forecast card</a></p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
