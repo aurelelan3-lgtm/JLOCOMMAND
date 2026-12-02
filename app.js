@@ -2231,9 +2231,12 @@ function setupDashboardView() {
 // NAVIGATION
 // ==========================================
 
-function setupNavigation() {
-    const links = document.querySelectorAll(".nav-link");
+function navigateToSection(sectionName) {
+    const target = document.getElementById(sectionName);
+    if (!target || !target.classList.contains("page-section")) return false;
+
     const sections = document.querySelectorAll(".page-section");
+    const navLinks = document.querySelectorAll(".nav-link");
 
     const titles = {
         dashboard: "Dashboard",
@@ -2248,6 +2251,43 @@ function setupNavigation() {
         settings: "Settings"
     };
 
+    sections.forEach(section => {
+        const active = section.id === sectionName;
+        section.style.display = active ? "block" : "none";
+        section.classList.toggle("active", active);
+    });
+
+    navLinks.forEach(link => {
+        const active = link.dataset.section === sectionName;
+        link.classList.toggle("active", active);
+        if (active) {
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
+
+    setText("page-title", titles[sectionName] || "Dashboard");
+    window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth"
+    });
+    getElement("page-title")?.focus({ preventScroll: true });
+
+    if (sectionName === "budget") updateBudget();
+    if (sectionName === "analytics") updateAnalytics();
+    if (sectionName === "assets") updateAssets();
+    if (sectionName === "liabilities") updateLiabilities();
+    if (sectionName === "my-records") renderRecords();
+
+    return true;
+}
+
+function setupNavigation() {
+    const links = document.querySelectorAll(".nav-link, .quick-action");
+
     links.forEach(link => {
         if (link.dataset.ready === "true") return;
         link.dataset.ready = "true";
@@ -2257,30 +2297,8 @@ function setupNavigation() {
             const sectionName =
                 link.dataset.section || href.replace(/^#/, "");
 
-            const target = document.getElementById(sectionName);
-
-            if (!target || !target.classList.contains("page-section")) return;
-
+            if (!navigateToSection(sectionName)) return;
             event.preventDefault();
-
-            sections.forEach(section => {
-                const active = section.id === sectionName;
-
-                section.style.display = active ? "block" : "none";
-                section.classList.toggle("active", active);
-            });
-
-            links.forEach(item => {
-                item.classList.toggle("active", item === link);
-            });
-
-            setText("page-title", titles[sectionName] || "Dashboard");
-
-            if (sectionName === "budget") updateBudget();
-            if (sectionName === "analytics") updateAnalytics();
-            if (sectionName === "assets") updateAssets();
-            if (sectionName === "liabilities") updateLiabilities();
-            if (sectionName === "my-records") renderRecords();
         });
     });
 }
@@ -3126,9 +3144,27 @@ function renderRecords() {
         const empty = document.createElement("div");
         empty.className = "table-empty-state";
 
-        empty.textContent = records.length
-            ? "No records match your search."
-            : "No financial records added yet.";
+        const message = document.createElement("p");
+        message.textContent = records.length
+            ? "No records match your search. Try another term or clear your filters."
+            : "No financial records yet. Add one to start building your financial picture.";
+        empty.appendChild(message);
+
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "primary-button";
+        if (records.length) {
+            action.textContent = "Clear search and filters";
+            action.addEventListener("click", () => {
+                getElement("records-search").value = "";
+                getElement("records-type-filter").value = "all";
+                renderRecords();
+            });
+        } else {
+            action.textContent = "Add your first record";
+            action.addEventListener("click", () => navigateToSection("add-record"));
+        }
+        empty.appendChild(action);
 
         container.appendChild(empty);
         return;

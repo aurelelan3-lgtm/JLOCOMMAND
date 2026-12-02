@@ -31,7 +31,7 @@
         </div>
 
         <nav class="sidebar-nav">
-            <button class="nav-link active" data-section="dashboard"><span>◈</span> Dashboard</button>
+            <button class="nav-link active" data-section="dashboard" aria-current="page"><span>◈</span> Dashboard</button>
             <button class="nav-link" data-section="portfolio"><span>▤</span> Portfolio</button>
             <button class="nav-link" data-section="assets"><span>◆</span> Assets</button>
             <button class="nav-link" data-section="liabilities"><span>◇</span> Liabilities</button>
@@ -57,7 +57,7 @@
 
             <div>
                 <p class="topbar-label">PERSONAL WEALTH MANAGEMENT</p>
-                <h2 id="page-title">Dashboard</h2>
+                <h2 id="page-title" tabindex="-1">Dashboard</h2>
             </div>
 
             <div class="topbar-right">
@@ -92,6 +92,32 @@
                 </div>
             </div>
 
+            <div class="quick-actions" role="group" aria-label="Dashboard quick actions">
+                <button class="quick-action" type="button" data-section="add-record">
+                    <span class="quick-action-icon" aria-hidden="true">＋</span>
+                    <span>
+                        <strong>Add a financial record</strong>
+                        <small>Track an asset, investment or liability</small>
+                    </span>
+                    <span class="quick-action-arrow" aria-hidden="true">→</span>
+                </button>
+                <button class="quick-action" type="button" data-section="budget">
+                    <span class="quick-action-icon" aria-hidden="true">▤</span>
+                    <span>
+                        <strong>Plan your monthly budget</strong>
+                        <small>See income, spending and savings goals</small>
+                    </span>
+                    <span class="quick-action-arrow" aria-hidden="true">→</span>
+                </button>
+                <button class="quick-action" type="button" data-section="my-records">
+                    <span class="quick-action-icon" aria-hidden="true">▣</span>
+                    <span>
+                        <strong>Review your records</strong>
+                        <small>Search, update or remove saved entries</small>
+                    </span>
+                    <span class="quick-action-arrow" aria-hidden="true">→</span>
+                </button>
+            </div>
 
             <!-- DASHBOARD BANNER -->
 
