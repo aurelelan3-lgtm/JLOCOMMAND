@@ -1,3 +1,8 @@
 # Files Git should not track
 node_modules/
 .DS_Store
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.env

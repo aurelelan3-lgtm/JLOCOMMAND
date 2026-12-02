@@ -776,6 +776,41 @@ tbody tr:hover {
     color: var(--text);
 }
 
+.storage-status {
+    max-width: 240px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.storage-status-error {
+    color: #A12B27;
+}
+
+.install-app-button {
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--navy);
+    color: var(--white);
+    font-weight: 700;
+}
+
+.install-app-button:hover {
+    background: var(--gold);
+    color: var(--navy);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+    outline: 3px solid #B08D57;
+    outline-offset: 3px;
+}
+
 /* =========================================
    SETTINGS
 ========================================= */
@@ -1491,5 +1526,745 @@ tbody tr:hover {
 
     .team-profile-card {
         padding: 14px;
+    }
+}
+/* =========================================
+   NETTARA PREMIUM DASHBOARD VIEW SWITCH
+========================================= */
+
+.dashboard-view-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px 20px;
+    margin: 22px 0;
+    background: linear-gradient(120deg, #ffffff, #f7f8fa);
+    border: 1px solid #e5e8ed;
+    border-radius: 14px;
+    box-shadow: 0 5px 18px rgba(20, 35, 60, 0.055);
+}
+
+.dashboard-view-control > span {
+    color: #17243b;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.dashboard-view-options {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    background: #edf0f4;
+    border: 1px solid #e2e6ec;
+    border-radius: 10px;
+}
+
+.dashboard-view-button {
+    min-width: 112px;
+    padding: 11px 19px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: #68758a;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.dashboard-view-button:hover {
+    color: #17243b;
+    background: rgba(255, 255, 255, 0.65);
+}
+
+.dashboard-view-button.active,
+.dashboard-view-button[aria-pressed="true"] {
+    color: #ffffff;
+    background: linear-gradient(135deg, #17243b, #263954);
+    border-color: #bd984d;
+    box-shadow: 0 3px 9px rgba(23, 36, 59, 0.18);
+}
+
+.dashboard-view-button.active:hover,
+.dashboard-view-button[aria-pressed="true"]:hover {
+    color: #ffffff;
+    background: linear-gradient(135deg, #263954, #17243b);
+}
+
+.dashboard-view-button:focus-visible {
+    outline: 3px solid rgba(189, 152, 77, 0.35);
+    outline-offset: 3px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .dashboard-view-control {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+        padding: 15px;
+    }
+
+    .dashboard-view-options {
+        width: 100%;
+    }
+
+    .dashboard-view-button {
+        flex: 1;
+        min-width: 0;
+    }
+}
+/* =========================================
+   NETTARA — SUBTLE ASSETS & LIABILITIES BANNERS
+========================================= */
+
+.page-hero-banner {
+    position: relative;
+    width: 100%;
+    min-height: 185px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    margin-bottom: 27px;
+    padding: 30px 38px;
+    border-radius: 13px;
+    background-color: #17243b;
+    background-size: cover;
+    background-position: center;
+    isolation: isolate;
+}
+
+.page-hero-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        90deg,
+        rgba(15, 27, 45, 0.91) 0%,
+        rgba(15, 27, 45, 0.76) 48%,
+        rgba(15, 27, 45, 0.38) 100%
+    );
+}
+
+.assets-hero {
+    background-image: linear-gradient(115deg, #14243D, #29486A);
+}
+
+.liabilities-hero {
+    background-image: linear-gradient(115deg, #14243D, #5E4B55);
+}
+
+.page-hero-content {
+    max-width: 570px;
+    color: #ffffff;
+}
+
+.page-hero-content > span {
+    display: block;
+    color: #d6b66f;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.page-hero-content h1 {
+    color: #ffffff;
+    font-size: 29px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    margin: 0 0 9px;
+}
+
+.page-hero-content p {
+    color: rgba(255, 255, 255, 0.79);
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 0;
+}
+
+/* RESPONSIVE BANNERS */
+
+@media (max-width: 650px) {
+    .page-hero-banner {
+        min-height: 155px;
+        padding: 24px;
+        margin-bottom: 22px;
+    }
+
+    .page-hero-content h1 {
+        font-size: 24px;
+    }
+
+    .page-hero-content p {
+        font-size: 12px;
+    }
+}
+
+/* =========================================
+   NETTARA — ASSETS, LIABILITIES & RECORDS
+   PREMIUM PAGE UPGRADE
+========================================= */
+
+/* SHARED PAGE SPACING */
+
+#assets,
+#liabilities,
+#my-records {
+    min-width: 0;
+}
+
+#assets .section-heading,
+#liabilities .section-heading,
+#my-records .section-heading {
+    margin-bottom: 24px;
+}
+
+#assets > .card,
+#liabilities > .card,
+#my-records > .card {
+    margin-bottom: 22px;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(20, 36, 61, 0.045);
+}
+
+#assets .summary-grid,
+#liabilities .summary-grid,
+#my-records .summary-grid {
+    gap: 17px;
+    margin-bottom: 25px;
+}
+
+/* =========================================
+   ASSETS PAGE
+========================================= */
+
+#assets .summary-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #DCE5EF;
+    border-top: 3px solid #B08D57;
+    border-radius: 15px;
+    padding: 22px;
+    background: #FFFFFF;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#assets .summary-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 25px rgba(20, 36, 61, 0.08);
+}
+
+#assets .summary-card p,
+#assets .summary-card span {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#assets .summary-card h2 {
+    color: #14243D;
+    font-size: clamp(18px, 2vw, 25px);
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+#assets #assets-total-value {
+    color: #B08D57;
+}
+
+#assets .card {
+    border-radius: 16px;
+}
+
+#assets .card h2 {
+    margin-bottom: 7px;
+}
+
+#assets-allocation-chart,
+#assets-breakdown-chart {
+    width: 100%;
+    min-height: 180px;
+    margin-top: 18px;
+}
+
+#assets-allocation-chart .donut-chart {
+    margin: 20px auto;
+}
+
+#assets-breakdown-chart .breakdown-item {
+    margin: 20px 0;
+}
+
+#assets-breakdown-chart .breakdown-track {
+    height: 10px;
+    background: #EDF1F6;
+    border-radius: 20px;
+}
+
+#assets-breakdown-chart .breakdown-fill,
+#assets-breakdown-chart .breakdown-bar {
+    background: linear-gradient(90deg, #B08D57, #263F60);
+}
+
+#assets .table-container {
+    margin-top: 15px;
+    border-radius: 11px;
+}
+
+#assets table {
+    min-width: 650px;
+}
+
+#assets thead {
+    background: #14243D;
+}
+
+#assets th {
+    padding: 16px 14px;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+
+#assets td {
+    padding: 15px 14px;
+    font-size: 13px;
+}
+
+#assets tbody tr {
+    transition: background 0.2s ease;
+}
+
+#assets tbody tr:nth-child(even) {
+    background: #FAFBFD;
+}
+
+#assets tbody tr:hover {
+    background: #F1F5F9;
+}
+
+/* =========================================
+   LIABILITIES PAGE
+========================================= */
+
+#liabilities .summary-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #DCE5EF;
+    border-top: 3px solid #B08D57;
+    border-radius: 15px;
+    padding: 22px;
+    background: #FFFFFF;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#liabilities .summary-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 25px rgba(20, 36, 61, 0.08);
+}
+
+#liabilities .summary-card p,
+#liabilities .summary-card span {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#liabilities .summary-card h2 {
+    color: #14243D;
+    font-size: clamp(18px, 2vw, 25px);
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+#liabilities #liabilities-total {
+    color: #B08D57;
+}
+
+#liabilities .card {
+    border-radius: 16px;
+}
+
+#liabilities-allocation-chart,
+#liabilities-breakdown-chart {
+    width: 100%;
+    min-height: 180px;
+    margin-top: 18px;
+}
+
+#liabilities-allocation-chart .donut-chart {
+    margin: 20px auto;
+}
+
+#liabilities-breakdown-chart .breakdown-item {
+    margin: 20px 0;
+}
+
+#liabilities-breakdown-chart .breakdown-track {
+    height: 10px;
+    background: #EDF1F6;
+    border-radius: 20px;
+}
+
+#liabilities-breakdown-chart .breakdown-fill,
+#liabilities-breakdown-chart .breakdown-bar {
+    background: linear-gradient(90deg, #B08D57, #263F60);
+}
+
+#liabilities .table-container {
+    margin-top: 15px;
+    border-radius: 11px;
+}
+
+#liabilities table {
+    min-width: 650px;
+}
+
+#liabilities thead {
+    background: #14243D;
+}
+
+#liabilities th {
+    padding: 16px 14px;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+
+#liabilities td {
+    padding: 15px 14px;
+    font-size: 13px;
+}
+
+#liabilities tbody tr:nth-child(even) {
+    background: #FAFBFD;
+}
+
+#liabilities tbody tr:hover {
+    background: #F1F5F9;
+}
+
+/* =========================================
+   MY RECORDS PAGE
+========================================= */
+
+#my-records .summary-card {
+    border: 1px solid #DCE5EF;
+    border-top: 3px solid #B08D57;
+    border-radius: 15px;
+    padding: 22px;
+    background: #FFFFFF;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#my-records .summary-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 25px rgba(20, 36, 61, 0.08);
+}
+
+#my-records .summary-card p,
+#my-records .summary-card span {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#my-records .summary-card h2 {
+    color: #14243D;
+    font-size: clamp(18px, 2vw, 25px);
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+#records-category-chart {
+    width: 100%;
+    min-height: 190px;
+    margin-top: 18px;
+}
+
+/* SEARCH AND FILTER CONTROLS */
+
+#my-records #records-search,
+#my-records #records-type-filter {
+    min-height: 46px;
+    border: 1px solid #DCE5EF;
+    border-radius: 9px;
+    background: #FFFFFF;
+    padding: 11px 14px;
+    color: #17243A;
+}
+
+#my-records #records-search:focus,
+#my-records #records-type-filter:focus {
+    border-color: #B08D57;
+    box-shadow: 0 0 0 3px rgba(176, 141, 87, 0.12);
+}
+
+/* RECORD COUNT */
+
+#records-visible-count {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 12px 0;
+}
+
+/* RECORD ENTRIES */
+
+#my-records #records-container {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+#my-records #records-container .record-item {
+    padding: 18px 20px;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    background: #FFFFFF;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#my-records #records-container .record-item:hover {
+    border-color: #C8AD7C;
+    box-shadow: 0 7px 18px rgba(20, 36, 61, 0.05);
+}
+
+#my-records #records-container .record-item strong {
+    color: #14243D;
+    font-size: 14px;
+}
+
+#my-records #records-container .record-item small {
+    color: #64748B;
+    font-size: 11px;
+}
+
+#my-records .record-actions button {
+    min-width: 76px;
+    padding: 8px 13px;
+    font-size: 11px;
+    border-radius: 7px;
+}
+
+/* =========================================
+   CHART AND LEGEND POLISH
+========================================= */
+
+#assets .chart-legend,
+#liabilities .chart-legend,
+#my-records .chart-legend {
+    gap: 12px;
+}
+
+#assets .legend-item,
+#liabilities .legend-item,
+#my-records .legend-item {
+    font-size: 12px;
+    color: #526176;
+}
+
+#assets .legend-dot,
+#liabilities .legend-dot,
+#my-records .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+/* =========================================
+   SHARED EMPTY STATES
+========================================= */
+
+#assets .empty-state,
+#liabilities .empty-state,
+#my-records .empty-state {
+    padding: 25px 15px;
+    text-align: center;
+    color: #64748B;
+    background: #F8FAFC;
+    border: 1px dashed #DCE5EF;
+    border-radius: 10px;
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 900px) {
+    #assets .summary-grid,
+    #liabilities .summary-grid,
+    #my-records .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    #assets .summary-grid,
+    #liabilities .summary-grid,
+    #my-records .summary-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 11px;
+    }
+
+    #assets .summary-card,
+    #liabilities .summary-card,
+    #my-records .summary-card {
+        padding: 15px;
+    }
+
+    #assets .summary-card h2,
+    #liabilities .summary-card h2,
+    #my-records .summary-card h2 {
+        font-size: 17px;
+    }
+
+    #my-records #records-container .record-item {
+        padding: 15px;
+    }
+
+    #my-records .record-actions {
+        width: 100%;
+    }
+
+    #my-records .record-actions button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 420px) {
+    #assets .summary-grid,
+    #liabilities .summary-grid,
+    #my-records .summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* FIX EXISTING MOBILE BANNER PADDING TYPO */
+
+@media (max-width: 650px) {
+    .page-hero-banner {
+        padding: 24px;
+    }
+}
+
+@media (max-width: 760px) {
+    .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        padding: max(12px, env(safe-area-inset-top)) 12px 10px;
+        box-shadow: 0 5px 16px rgba(20, 36, 61, 0.12);
+    }
+
+    .brand {
+        padding: 2px 5px 10px;
+    }
+
+    .sidebar-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        padding: 2px 0 5px;
+    }
+
+    .nav-link {
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .topbar-right {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .install-help {
+        flex-basis: 100%;
+        color: var(--muted);
+        font-size: 13px;
+    }
+
+    input,
+    select,
+    textarea {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .record-actions button,
+    .record-edit-actions button,
+    .primary-button,
+    #record-form button[type="submit"] {
+        min-height: 44px;
+    }
+
+    .storage-status {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .main-content {
+        padding-bottom: max(35px, env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 420px) {
+    .summary-grid,
+    #dashboard .summary-grid,
+    #assets .summary-grid,
+    #liabilities .summary-grid,
+    #my-records .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .summary-card,
+    #dashboard .summary-card,
+    #assets .summary-card,
+    #liabilities .summary-card,
+    #my-records .summary-card {
+        min-width: 0;
+        padding: 13px 11px;
+    }
+
+    .summary-card h2,
+    #dashboard .summary-card h2,
+    #assets .summary-card h2,
+    #liabilities .summary-card h2,
+    #my-records .summary-card h2 {
+        font-size: clamp(15px, 4.7vw, 19px);
+        overflow-wrap: anywhere;
+    }
+
+    .summary-card p,
+    .summary-card span {
+        font-size: 11px;
+    }
+
+    .nav-link {
+        padding-inline: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

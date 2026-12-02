@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node .devcontainer/preview-server.js",
+    "build:pages": "node scripts/build-pages.js",
     "test": "node --test",
     "privacy-check": "node scripts/privacy-check.js"
   },

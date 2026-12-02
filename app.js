@@ -18,9 +18,24 @@ const DEMO_FINANCES = {
     liabilities: 450000
 };
 
+const LOCAL_API_ENABLED =
+    location.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(location.hostname) &&
+    location.port === "8000";
+const SYNCED_STATE_KEYS = [
+    "nettara_records",
+    "nettara_history",
+    "nettara_net_worth_goal",
+    "nettara_budget_data",
+    "nettara_currency",
+    "nettara_dashboard_view"
+];
+let stateSyncQueue = Promise.resolve();
+
 let records = loadData("nettara_records", []);
 let selectedCurrency = localStorage.getItem("nettara_currency") || "KES";
 let wealthHistory = loadData("nettara_history", []);
+let netWorthGoal = loadData("nettara_net_worth_goal", null);
 
 let budgetData = loadData("nettara_budget_data", {
     categories: [
@@ -52,6 +67,173 @@ function loadData(key, fallback) {
 
 function saveData(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
+    queueStateSync(key);
+}
+
+function removeData(key) {
+    localStorage.removeItem(key);
+    queueStateSync(key);
+}
+
+function setStorageStatus(message, isError = false) {
+    const status = getElement("storage-status");
+    if (!status) return;
+
+    status.textContent = message;
+    status.classList.toggle("storage-status-error", isError);
+}
+
+function setupPwaInstall() {
+    const button = getElement("install-app");
+    const help = getElement("install-help");
+    if (!button || !help) return;
+
+    const alreadyInstalled =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        navigator.standalone === true;
+    if (alreadyInstalled) return;
+
+    const isIOS =
+        /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    if (isIOS) {
+        button.textContent = "How to install";
+        button.hidden = false;
+        button.addEventListener("click", () => {
+            help.textContent = "In Safari, tap Share, then choose Add to Home Screen.";
+            help.hidden = false;
+        });
+        return;
+    }
+
+    const isAndroid = /android/i.test(navigator.userAgent);
+    if (isAndroid) {
+        button.textContent = "Install app";
+        button.hidden = false;
+    }
+
+    let installPrompt = null;
+    window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        installPrompt = event;
+        button.hidden = false;
+    });
+
+    button.addEventListener("click", async () => {
+        if (!installPrompt) {
+            help.textContent = "Open your browser menu and choose Install app or Add to Home screen.";
+            help.hidden = false;
+            return;
+        }
+
+        try {
+            await installPrompt.prompt();
+            const result = await installPrompt.userChoice;
+            if (result.outcome === "accepted") {
+                help.textContent = "NETTARA was added to your home screen.";
+                help.hidden = false;
+            }
+        } catch (error) {
+            help.textContent = "Installation could not be started. Use your browser menu to install.";
+            help.hidden = false;
+            console.error("NETTARA installation prompt failed:", error);
+        } finally {
+            installPrompt = null;
+            button.hidden = true;
+        }
+    });
+
+    window.addEventListener("appinstalled", () => {
+        button.hidden = true;
+        help.hidden = true;
+    });
+}
+
+async function persistStateKey(key, revision) {
+    const saved = localStorage.getItem(key);
+    const request = {
+        method: saved === null ? "DELETE" : "PUT",
+        headers: { "Content-Type": "application/json" }
+    };
+    if (saved !== null) {
+        request.body = JSON.stringify({ value: JSON.parse(saved) });
+    }
+
+    const response = await fetch(`/api/state/${encodeURIComponent(key)}`, request);
+
+    if (!response.ok) {
+        throw new Error(`Local database returned HTTP ${response.status}.`);
+    }
+
+    const marker = `nettara_pending_${key}`;
+    if (localStorage.getItem(marker) === revision) {
+        localStorage.removeItem(marker);
+    }
+}
+
+function queueStateSync(key) {
+    if (!LOCAL_API_ENABLED) return;
+
+    const marker = `nettara_pending_${key}`;
+    const revision = `${Date.now()}-${Math.random()}`;
+    localStorage.setItem(marker, revision);
+    stateSyncQueue = stateSyncQueue
+        .then(() => persistStateKey(key, revision))
+        .then(() => setStorageStatus("Synced with local PostgreSQL."))
+        .catch(error => {
+            setStorageStatus(
+                `Could not sync with PostgreSQL. Your data remains on this device. ${error.message}`,
+                true
+            );
+            console.error("NETTARA local database sync failed:", error);
+        });
+}
+
+async function loadLocalServerState() {
+    const response = await fetch("/api/state");
+    if (!response.ok) {
+        throw new Error(`Local database returned HTTP ${response.status}.`);
+    }
+
+    const serverState = await response.json();
+    if (!serverState || Array.isArray(serverState) || typeof serverState !== "object") {
+        throw new Error("Local database returned an invalid state document.");
+    }
+
+    for (const key of SYNCED_STATE_KEYS) {
+        const marker = `nettara_pending_${key}`;
+        const revision = localStorage.getItem(marker);
+        const localValue = localStorage.getItem(key);
+
+        if (revision) {
+            await persistStateKey(key, revision);
+        } else if (Object.hasOwn(serverState, key)) {
+            localStorage.setItem(key, JSON.stringify(serverState[key]));
+        } else if (localValue !== null) {
+            let value;
+            try {
+                value = JSON.parse(localValue);
+            } catch (error) {
+                if (!["nettara_currency", "nettara_dashboard_view"].includes(key)) {
+                    throw new Error(`Saved browser data for ${key} is invalid.`, { cause: error });
+                }
+                value = localValue;
+            }
+
+            localStorage.setItem(key, JSON.stringify(value));
+            const migrationRevision = `${Date.now()}-${Math.random()}`;
+            localStorage.setItem(marker, migrationRevision);
+            await persistStateKey(key, migrationRevision);
+        }
+    }
+
+    records = loadData("nettara_records", records);
+    selectedCurrency = loadData("nettara_currency", selectedCurrency);
+    wealthHistory = loadData("nettara_history", wealthHistory);
+    netWorthGoal = loadData("nettara_net_worth_goal", netWorthGoal);
+    budgetData = loadData("nettara_budget_data", budgetData);
+    setStorageStatus("Connected to local PostgreSQL.");
 }
 
 function getElement(id) {
@@ -179,6 +361,7 @@ function updateDashboard() {
     setText("total-investments", formatMoney(totals.totalInvestments));
 
     updateFinancialHealth(totals);
+    renderNetWorthGoal(totals.netWorth);
     updateRecentActivity();
     updateDashboardAssetBreakdown();
     updateDashboardPerformance(totals);
@@ -375,10 +558,10 @@ function updatePortfolio() {
 }
 
 // ==========================================
-// ASSETS
+// ASSETS — LEGACY VERSION
 // ==========================================
 
-function updateAssets() {
+function updateAssetsLegacy() {
     const assets = records.filter(record => record.type === "asset");
     const body = getElement("assets-table");
 
@@ -417,10 +600,10 @@ function updateAssets() {
 }
 
 // ==========================================
-// LIABILITIES
+// LIABILITIES — LEGACY VERSION
 // ==========================================
 
-function updateLiabilities() {
+function updateLiabilitiesLegacy() {
     const liabilities = records.filter(
         record => record.type === "liability"
     );
@@ -466,10 +649,10 @@ function updateLiabilities() {
 }
 
 // ==========================================
-// MY RECORDS — EDIT AND DELETE
+// MY RECORDS — LEGACY VERSION
 // ==========================================
 
-function renderRecords() {
+function renderRecordsLegacy() {
     const container =
         getElement("records-container") ||
         getElement("records-list");
@@ -569,7 +752,9 @@ function editRecord(id) {
 
 function setupRecordForm() {
     const form = getElement("record-form");
-    if (!form) return;
+    if (!form || form.dataset.ready === "true") return;
+
+    form.dataset.ready = "true";
 
     form.addEventListener("submit", event => {
         event.preventDefault();
@@ -755,10 +940,6 @@ function updateAnalytics() {
 
     updateWealthHistory(totals.netWorth);
 }
-
-// ==========================================
-// WEALTH HISTORY
-// ==========================================
 
 // ==========================================
 // BUDGET PLANNER — HELPERS
@@ -1465,7 +1646,9 @@ function refreshBudgetCategoryOptions() {
 
 function setupBudgetCategoryForm() {
     const button = getElement("add-budget-category");
-    if (!button) return;
+    if (!button || button.dataset.ready === "true") return;
+
+    button.dataset.ready = "true";
 
     button.addEventListener("click", () => {
         const name = prompt("Enter the new budget category name:");
@@ -1500,7 +1683,9 @@ function setupBudgetCategoryForm() {
 
 function setupBudgetTransactionForm() {
     const form = getElement("budget-transaction-form");
-    if (!form) return;
+    if (!form || form.dataset.ready === "true") return;
+
+    form.dataset.ready = "true";
 
     refreshBudgetCategoryOptions();
 
@@ -1623,7 +1808,9 @@ function renderBudgetTransactions(month) {
 
 function setupBudgetGoalForm() {
     const form = getElement("budget-goal-form");
-    if (!form) return;
+    if (!form || form.dataset.ready === "true") return;
+
+    form.dataset.ready = "true";
 
     form.addEventListener("submit", event => {
         event.preventDefault();
@@ -1835,7 +2022,11 @@ function setupBudgetPlanner() {
 
     if (monthInput) {
         monthInput.value = getMonthKey();
-        monthInput.addEventListener("change", updateBudget);
+
+        if (monthInput.dataset.ready !== "true") {
+            monthInput.dataset.ready = "true";
+            monthInput.addEventListener("change", updateBudget);
+        }
     }
 
     const dateInput = getElement("budget-transaction-date");
@@ -1864,11 +2055,14 @@ function setupCurrency() {
     selectors.forEach(selector => {
         selector.value = selectedCurrency;
 
+        if (selector.dataset.ready === "true") return;
+        selector.dataset.ready = "true";
+
         selector.addEventListener("change", () => {
             if (!exchangeRates[selector.value]) return;
 
             selectedCurrency = selector.value;
-            localStorage.setItem("nettara_currency", selectedCurrency);
+            saveData("nettara_currency", selectedCurrency);
 
             selectors.forEach(other => {
                 other.value = selectedCurrency;
@@ -1881,6 +2075,159 @@ function setupCurrency() {
 }
 
 // ==========================================
+// NET WORTH GOALS
+// ==========================================
+
+function setupNetWorthGoal() {
+    const form = getElement("net-worth-goal-form");
+    const amountInput = getElement("net-worth-goal-input");
+    const dateInput = getElement("net-worth-goal-date");
+    const clearButton = getElement("net-worth-goal-clear");
+    const message = getElement("net-worth-goal-message");
+
+    if (!form || form.dataset.ready === "true") return;
+    form.dataset.ready = "true";
+
+    if (netWorthGoal) {
+        if (amountInput) amountInput.value = netWorthGoal.target || "";
+        if (dateInput) dateInput.value = netWorthGoal.date || "";
+    }
+
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+
+        const target = Number(amountInput?.value);
+
+        if (!Number.isFinite(target) || target <= 0) {
+            if (message) message.textContent = "Enter a target amount greater than zero.";
+            return;
+        }
+
+        netWorthGoal = {
+            target,
+            date: dateInput?.value || ""
+        };
+
+        saveData("nettara_net_worth_goal", netWorthGoal);
+        renderNetWorthGoal(calculateTotals().netWorth);
+
+        if (message) message.textContent = "Your net worth goal has been saved.";
+
+        if (getElement("net-worth-goal-submit")) {
+            getElement("net-worth-goal-submit").textContent = "Update goal";
+        }
+    });
+
+    clearButton?.addEventListener("click", () => {
+        netWorthGoal = null;
+        removeData("nettara_net_worth_goal");
+
+        if (amountInput) amountInput.value = "";
+        if (dateInput) dateInput.value = "";
+
+        renderNetWorthGoal(calculateTotals().netWorth);
+
+        if (message) message.textContent = "Your goal has been removed.";
+    });
+}
+
+function renderNetWorthGoal(currentNetWorth) {
+    const empty = getElement("net-worth-goal-empty");
+    const progressArea = getElement("net-worth-goal-progress-area");
+    const status = getElement("net-worth-goal-status");
+    const clearButton = getElement("net-worth-goal-clear");
+    const submitButton = getElement("net-worth-goal-submit");
+
+    if (!empty || !progressArea) return;
+
+    const hasGoal = netWorthGoal && Number(netWorthGoal.target) > 0;
+
+    empty.hidden = Boolean(hasGoal);
+    progressArea.hidden = !hasGoal;
+
+    if (clearButton) clearButton.hidden = !hasGoal;
+
+    if (submitButton) {
+        submitButton.textContent = hasGoal ? "Update goal" : "Set goal";
+    }
+
+    if (!hasGoal) {
+        if (status) status.textContent = "Not set";
+        return;
+    }
+
+    const target = Number(netWorthGoal.target);
+    const current = Number(currentNetWorth) || 0;
+    const percentage = Math.max(0, Math.min(100, current / target * 100));
+
+    setText("net-worth-goal-current", formatMoney(current));
+    setText("net-worth-goal-target-display", formatMoney(target));
+    setText("net-worth-goal-percent", `${percentage.toFixed(1)}% complete`);
+
+    setText(
+        "net-worth-goal-date-display",
+        netWorthGoal.date
+            ? `Target date: ${new Date(`${netWorthGoal.date}T00:00:00`).toLocaleDateString()}`
+            : "No target date set"
+    );
+
+    if (status) {
+        status.textContent = current >= target ? "Goal reached" : "In progress";
+    }
+
+    const fill = getElement("net-worth-goal-progress-fill");
+
+    if (fill) {
+        fill.style.width = `${percentage}%`;
+    }
+}
+
+// ==========================================
+// DASHBOARD SIMPLE / ADVANCED VIEW
+// ==========================================
+
+function setupDashboardView() {
+    const buttons = document.querySelectorAll("[data-dashboard-view]");
+    if (!buttons.length) return;
+
+    const savedView = loadData(
+        "nettara_dashboard_view",
+        localStorage.getItem("nettara_dashboard_view")
+    );
+    const initialView = savedView === "advanced" ? "advanced" : "simple";
+
+    function applyView(view) {
+        const advanced = view === "advanced";
+
+        document.body.classList.toggle("dashboard-advanced-view", advanced);
+
+        buttons.forEach(button => {
+            const selected = button.dataset.dashboardView === view;
+
+            button.classList.toggle("active", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        });
+
+        saveData("nettara_dashboard_view", view);
+    }
+
+    buttons.forEach(button => {
+        if (button.dataset.ready === "true") return;
+        button.dataset.ready = "true";
+
+        button.addEventListener("click", () => {
+            applyView(
+                button.dataset.dashboardView === "advanced"
+                    ? "advanced"
+                    : "simple"
+            );
+        });
+    });
+
+    applyView(initialView);
+}
+
+// ==========================================
 // NAVIGATION
 // ==========================================
 
@@ -1889,21 +2236,27 @@ function setupNavigation() {
     const sections = document.querySelectorAll(".page-section");
 
     const titles = {
-        overview: "Dashboard",
+        dashboard: "Dashboard",
         portfolio: "Portfolio",
         assets: "Assets",
         liabilities: "Liabilities",
         "add-record": "Add Record",
-        records: "My Records",
+        "my-records": "My Records",
         analytics: "Analytics",
-        "budget-planner": "Budget Planner",
+        budget: "Budget",
+        "our-team": "Our Team",
         settings: "Settings"
     };
 
     links.forEach(link => {
+        if (link.dataset.ready === "true") return;
+        link.dataset.ready = "true";
+
         link.addEventListener("click", event => {
             const href = link.getAttribute("href") || "";
-            const sectionName = link.dataset.section || href.replace(/^#/, "");
+            const sectionName =
+                link.dataset.section || href.replace(/^#/, "");
+
             const target = document.getElementById(sectionName);
 
             if (!target || !target.classList.contains("page-section")) return;
@@ -1912,6 +2265,7 @@ function setupNavigation() {
 
             sections.forEach(section => {
                 const active = section.id === sectionName;
+
                 section.style.display = active ? "block" : "none";
                 section.classList.toggle("active", active);
             });
@@ -1922,37 +2276,27 @@ function setupNavigation() {
 
             setText("page-title", titles[sectionName] || "Dashboard");
 
-            if (sectionName === "budget-planner") updateBudget();
+            if (sectionName === "budget") updateBudget();
             if (sectionName === "analytics") updateAnalytics();
+            if (sectionName === "assets") updateAssets();
+            if (sectionName === "liabilities") updateLiabilities();
+            if (sectionName === "my-records") renderRecords();
         });
     });
 }
 
 // ==========================================
-// REFRESH APP
+// REFRESH APP — LEGACY VERSION
 // ==========================================
 
-function refreshApp() {
+function refreshAppLegacy() {
     updateDashboard();
     updatePortfolio();
-    updateAssets();
-    updateLiabilities();
-    renderRecords();
+    updateAssetsLegacy();
+    updateLiabilitiesLegacy();
+    renderRecordsLegacy();
     updateAnalytics();
 }
-
-// ==========================================
-// START NETTARA
-// ==========================================
-
-document.addEventListener("DOMContentLoaded", () => {
-    setupNavigation();
-    setupCurrency();
-    setupRecordForm();
-    setupBudgetPlanner();
-
-    refreshApp();
-});
 
 // ==========================================
 // NETTARA - DASHBOARD CHART UPGRADE
@@ -1982,7 +2326,8 @@ function createDashboardBar(label, value, maximum, color) {
 
     const bar = document.createElement("div");
     bar.style.height = "100%";
-    bar.style.width = `${maximum > 0 ? Math.max(0, value / maximum * 100) : 0}%`;
+    bar.style.width =
+        `${maximum > 0 ? Math.max(0, value / maximum * 100) : 0}%`;
     bar.style.background = color;
     bar.style.borderRadius = "20px";
     bar.style.transition = "width 0.4s ease";
@@ -2038,6 +2383,7 @@ function updateWealthHistory(netWorth) {
 
         const width = 600;
         const height = 260;
+
         const padding = {
             top: 25,
             right: 25,
@@ -2059,8 +2405,6 @@ function updateWealthHistory(netWorth) {
         svg.setAttribute("role", "img");
         svg.setAttribute("aria-label", "Daily net worth history chart");
 
-        // Horizontal grid lines
-
         for (let i = 0; i <= 4; i++) {
             const y = padding.top + chartHeight * i / 4;
 
@@ -2074,8 +2418,6 @@ function updateWealthHistory(netWorth) {
             });
         }
 
-        // Calculate chart points
-
         const points = wealthHistory.map((item, index) => {
             const x = wealthHistory.length === 1
                 ? padding.left + chartWidth / 2
@@ -2087,8 +2429,6 @@ function updateWealthHistory(netWorth) {
 
             return { x, y, item };
         });
-
-        // Draw wealth line
 
         const linePoints = points
             .map(point => `${point.x},${point.y}`)
@@ -2102,8 +2442,6 @@ function updateWealthHistory(netWorth) {
             "stroke-linecap": "round",
             "stroke-linejoin": "round"
         });
-
-        // Draw data points
 
         points.forEach(point => {
             const circle = addSvgElement(svg, "circle", {
@@ -2119,8 +2457,6 @@ function updateWealthHistory(netWorth) {
             tooltip.textContent =
                 `${point.item.date}: ${formatMoney(point.item.value)}`;
         });
-
-        // First and last date labels
 
         const firstLabel = addSvgElement(svg, "text", {
             x: padding.left,
@@ -2184,18 +2520,8 @@ function updateDashboardMonthlyPerformance() {
     const maximum = Math.max(income, expenses, 1);
 
     container.append(
-        createDashboardBar(
-            "Income",
-            income,
-            maximum,
-            "#B08D57"
-        ),
-        createDashboardBar(
-            "Expenses",
-            expenses,
-            maximum,
-            "#6687AC"
-        )
+        createDashboardBar("Income", income, maximum, "#B08D57"),
+        createDashboardBar("Expenses", expenses, maximum, "#6687AC")
     );
 
     const balance = income - expenses;
@@ -2357,4 +2683,564 @@ function updateDashboardPerformance(totals) {
     updateDashboardMonthlyPerformance();
     updateDashboardAssetGrowth();
     updateDashboardInvestmentPerformance();
+}
+
+// ==========================================
+// NETTARA — ASSETS, LIABILITIES & RECORDS UPGRADE
+// ==========================================
+
+// CATEGORY HELPERS
+
+function getRecordCategory(record) {
+    const category = String(record.category || "").toLowerCase();
+
+    if (category.includes("cash") || category.includes("saving")) return "Cash";
+    if (category.includes("property") || category.includes("real estate")) return "Property";
+    if (category.includes("vehicle") || category.includes("car")) return "Vehicles";
+
+    if (
+        category.includes("investment") ||
+        category.includes("share") ||
+        category.includes("stock") ||
+        category.includes("bond") ||
+        category.includes("business")
+    ) return "Investments";
+
+    if (record.type === "investment") return "Investments";
+
+    return "Other Assets";
+}
+
+function getRecordValue(record) {
+    return convertCurrency(
+        record.amount,
+        record.currency || "KES"
+    );
+}
+
+// HORIZONTAL BAR CHART
+
+function renderHorizontalBars(container, items) {
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const validItems = items
+        .filter(item => Number(item.value) > 0)
+        .sort((a, b) => b.value - a.value);
+
+    if (!validItems.length) {
+        container.textContent = "No financial data available yet.";
+        return;
+    }
+
+    const maximum = Math.max(...validItems.map(item => item.value));
+
+    validItems.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "wealth-bar-row";
+
+        const heading = document.createElement("div");
+        heading.className = "wealth-bar-heading";
+
+        const name = document.createElement("span");
+        name.textContent = item.name;
+
+        const amount = document.createElement("strong");
+        amount.textContent = formatMoney(item.value);
+
+        heading.append(name, amount);
+
+        const track = document.createElement("div");
+        track.className = "wealth-bar-track";
+
+        const fill = document.createElement("div");
+        fill.className = "wealth-bar-fill";
+
+        fill.style.width =
+            `${Math.max(0, Math.min(100, item.value / maximum * 100))}%`;
+
+        track.appendChild(fill);
+        row.append(heading, track);
+        container.appendChild(row);
+    });
+}
+
+// TABLE BUILDER
+
+function buildDataTable(container, headers, rows, emptyMessage) {
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const table = document.createElement("table");
+    table.className = "financial-data-table";
+
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    headers.forEach(header => {
+        const th = document.createElement("th");
+        th.textContent = header;
+        headerRow.appendChild(th);
+    });
+
+    thead.appendChild(headerRow);
+
+    const tbody = document.createElement("tbody");
+
+    if (!rows.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = headers.length;
+        cell.className = "table-empty-state";
+        cell.textContent = emptyMessage;
+
+        row.appendChild(cell);
+        tbody.appendChild(row);
+    } else {
+        rows.forEach(values => {
+            const row = document.createElement("tr");
+
+            values.forEach(value => {
+                const cell = document.createElement("td");
+
+                if (value instanceof Node) {
+                    cell.appendChild(value);
+                } else {
+                    cell.textContent = String(value ?? "");
+                }
+
+                row.appendChild(cell);
+            });
+
+            tbody.appendChild(row);
+        });
+    }
+
+    table.append(thead, tbody);
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "financial-table-wrap";
+    wrapper.appendChild(table);
+
+    container.appendChild(wrapper);
+}
+
+// ==========================================
+// ASSETS PAGE — UPGRADED VERSION
+// ==========================================
+
+function updateAssets() {
+    const assetRecords = records.filter(record =>
+        record.type === "asset" || record.type === "investment"
+    );
+
+    const categories = {
+        Cash: convertCurrency(DEMO_FINANCES.cash, "KES"),
+        Property: convertCurrency(DEMO_FINANCES.property, "KES"),
+        Vehicles: convertCurrency(DEMO_FINANCES.vehicles, "KES"),
+        Investments: convertCurrency(DEMO_FINANCES.investments, "KES")
+    };
+
+    assetRecords.forEach(record => {
+        const category = getRecordCategory(record);
+
+        categories[category] =
+            (categories[category] || 0) + getRecordValue(record);
+    });
+
+    const totalAssets = Object.values(categories)
+        .reduce((sum, value) => sum + value, 0);
+
+    setText("assets-total-value", formatMoney(totalAssets));
+    setText("assets-cash-value", formatMoney(categories.Cash));
+    setText("assets-property-value", formatMoney(categories.Property));
+    setText("assets-vehicles-value", formatMoney(categories.Vehicles));
+    setText("assets-investments-value", formatMoney(categories.Investments));
+
+    setText("assets-record-count", assetRecords.length);
+    setText("assets-count", assetRecords.length);
+
+    createDonutChart(
+        getElement("assets-allocation-chart"),
+        Object.entries(categories).map(([name, value]) => ({
+            name,
+            value
+        }))
+    );
+
+    renderHorizontalBars(
+        getElement("assets-breakdown-chart"),
+        Object.entries(categories).map(([name, value]) => ({
+            name,
+            value
+        }))
+    );
+
+    const body = getElement("assets-table");
+
+    if (body) {
+        body.replaceChildren();
+
+        if (!assetRecords.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 4;
+            cell.textContent = "You haven't added any assets yet.";
+
+            row.appendChild(cell);
+            body.appendChild(row);
+        } else {
+            assetRecords.forEach(record => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    record.name,
+                    getRecordCategory(record),
+                    formatMoney(getRecordValue(record)),
+                    record.assetDate || "Not provided"
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+                body.appendChild(row);
+            });
+        }
+    }
+}
+
+// ==========================================
+// LIABILITIES PAGE — UPGRADED VERSION
+// ==========================================
+
+function updateLiabilities() {
+    const liabilityRecords = records.filter(
+        record => record.type === "liability"
+    );
+
+    const startingLiabilities =
+        convertCurrency(DEMO_FINANCES.liabilities, "KES");
+
+    const recordedLiabilities = liabilityRecords.reduce(
+        (sum, record) => sum + getRecordValue(record),
+        0
+    );
+
+    const totalLiabilities =
+        startingLiabilities + recordedLiabilities;
+
+    const monthlyRepayments = liabilityRecords.reduce(
+        (sum, record) => sum + convertCurrency(
+            record.monthlyRepayment || 0,
+            record.currency || "KES"
+        ),
+        0
+    );
+
+    setText("liabilities-total", formatMoney(totalLiabilities));
+    setText("liabilities-count", liabilityRecords.length);
+    setText("liabilities-monthly-value", formatMoney(monthlyRepayments));
+    setText("liabilities-record-count", liabilityRecords.length);
+
+    createDonutChart(
+        getElement("liabilities-allocation-chart"),
+        [
+            {
+                name: "Starting liabilities",
+                value: startingLiabilities
+            },
+            {
+                name: "Your recorded liabilities",
+                value: recordedLiabilities
+            }
+        ]
+    );
+
+    renderHorizontalBars(
+        getElement("liabilities-breakdown-chart"),
+        [
+            {
+                name: "Starting liabilities",
+                value: startingLiabilities
+            },
+            ...liabilityRecords.map(record => ({
+                name: record.name,
+                value: getRecordValue(record)
+            }))
+        ]
+    );
+
+    const body = getElement("liabilities-table");
+
+    if (!body) return;
+
+    body.replaceChildren();
+
+    if (!liabilityRecords.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 6;
+        cell.textContent = "You haven't added any liabilities yet.";
+
+        row.appendChild(cell);
+        body.appendChild(row);
+        return;
+    }
+
+    liabilityRecords.forEach(record => {
+        const currency = record.currency || "KES";
+
+        const values = [
+            record.name,
+            formatMoney(convertCurrency(
+                record.originalLiabilityAmount ?? record.amount,
+                currency
+            )),
+            formatMoney(getRecordValue(record)),
+            `${Number(record.interestRate || 0).toFixed(2)}%`,
+            formatMoney(convertCurrency(
+                record.monthlyRepayment || 0,
+                currency
+            )),
+            record.liabilityDate || "Not provided"
+        ];
+
+        const row = document.createElement("tr");
+
+        values.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        body.appendChild(row);
+    });
+}
+
+// ==========================================
+// MY RECORDS OVERVIEW
+// ==========================================
+
+function updateRecordsOverview() {
+    const recordedAssets = records
+        .filter(record =>
+            record.type === "asset" || record.type === "investment"
+        )
+        .reduce((sum, record) => sum + getRecordValue(record), 0);
+
+    const recordedLiabilities = records
+        .filter(record => record.type === "liability")
+        .reduce((sum, record) => sum + getRecordValue(record), 0);
+
+    setText("records-total-count", records.length);
+    setText("records-assets-total", formatMoney(recordedAssets));
+    setText("records-liabilities-total", formatMoney(recordedLiabilities));
+
+    const categoryTotals = {};
+
+    records.forEach(record => {
+        let category;
+
+        if (record.type === "liability") {
+            category = "Liabilities";
+        } else {
+            category = getRecordCategory(record);
+        }
+
+        categoryTotals[category] =
+            (categoryTotals[category] || 0) + getRecordValue(record);
+    });
+
+    renderHorizontalBars(
+        getElement("records-category-chart"),
+        Object.entries(categoryTotals).map(([name, value]) => ({
+            name,
+            value
+        }))
+    );
+}
+
+// ==========================================
+// MY RECORDS SEARCH AND FILTERS
+// ==========================================
+
+function setupRecordsFilters() {
+    const search = getElement("records-search");
+    const filter = getElement("records-type-filter");
+
+    if (search && search.dataset.bound !== "true") {
+        search.dataset.bound = "true";
+        search.addEventListener("input", renderRecords);
+    }
+
+    if (filter && filter.dataset.bound !== "true") {
+        filter.dataset.bound = "true";
+        filter.addEventListener("change", renderRecords);
+    }
+}
+
+// ==========================================
+// MY RECORDS DISPLAY — UPGRADED VERSION
+// ==========================================
+
+function renderRecords() {
+    const container =
+        getElement("records-container") ||
+        getElement("records-list");
+
+    updateRecordsOverview();
+
+    if (!container) return;
+
+    const searchTerm =
+        (getElement("records-search")?.value || "").toLowerCase().trim();
+
+    const selectedType =
+        getElement("records-type-filter")?.value || "all";
+
+    const filteredRecords = records.filter(record => {
+        const matchesSearch =
+            String(record.name || "").toLowerCase().includes(searchTerm) ||
+            String(record.category || "").toLowerCase().includes(searchTerm) ||
+            String(record.type || "").toLowerCase().includes(searchTerm);
+
+        const matchesType =
+            selectedType === "all" || record.type === selectedType;
+
+        return matchesSearch && matchesType;
+    });
+
+    setText("records-visible-count", filteredRecords.length);
+
+    container.replaceChildren();
+
+    if (!filteredRecords.length) {
+        const empty = document.createElement("div");
+        empty.className = "table-empty-state";
+
+        empty.textContent = records.length
+            ? "No records match your search."
+            : "No financial records added yet.";
+
+        container.appendChild(empty);
+        return;
+    }
+
+    filteredRecords.slice().reverse().forEach(record => {
+        const item = document.createElement("div");
+        item.className = "record-item";
+
+        const details = document.createElement("div");
+        details.className = "record-item-details";
+
+        const name = document.createElement("strong");
+        name.textContent = record.name;
+
+        const description = document.createElement("p");
+        description.textContent =
+            `${record.type.charAt(0).toUpperCase() + record.type.slice(1)} • ${record.category || "Other"} • ${record.currency || "KES"}`;
+
+        details.append(name, description);
+
+        const amount = document.createElement("strong");
+        amount.className = "record-item-amount";
+        amount.textContent = formatMoney(getRecordValue(record));
+
+        const actions = document.createElement("div");
+        actions.className = "record-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "edit-button";
+        editButton.textContent = "Edit";
+
+        editButton.addEventListener("click", () => {
+            editRecord(record.id);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", () => {
+            if (!confirm(`Delete "${record.name}"?`)) return;
+
+            records = records.filter(item => item.id !== record.id);
+
+            saveRecords();
+            refreshApp();
+        });
+
+        actions.append(editButton, deleteButton);
+        item.append(details, amount, actions);
+
+        container.appendChild(item);
+    });
+}
+
+// ==========================================
+// REFRESH APP — UPDATED VERSION
+// ==========================================
+
+function refreshApp() {
+    updateDashboard();
+    updatePortfolio();
+    updateAssets();
+    updateLiabilities();
+    renderRecords();
+    setupRecordsFilters();
+    updateAnalytics();
+}
+
+// ==========================================
+// START NETTARA
+// ==========================================
+
+async function startNettara() {
+    setupPwaInstall();
+
+    if (LOCAL_API_ENABLED) {
+        try {
+            await loadLocalServerState();
+        } catch (error) {
+            setStorageStatus(
+                `Local PostgreSQL is unavailable. Your data remains on this device. ${error.message}`,
+                true
+            );
+            console.error("NETTARA could not load local database state:", error);
+        }
+    }
+
+    setupNavigation();
+    setupDashboardView();
+    setupNetWorthGoal();
+    setupCurrency();
+    setupRecordForm();
+    setupBudgetPlanner();
+    setupRecordsFilters();
+
+    refreshApp();
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startNettara, { once: true });
+} else {
+    startNettara();
+}
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+            console.error("NETTARA service worker registration failed:", error);
+        });
+    }, { once: true });
 }

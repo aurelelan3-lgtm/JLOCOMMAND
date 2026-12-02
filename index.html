@@ -3,12 +3,20 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Track your wealth, assets, liabilities, and budget with NETTARA.">
+    <meta name="theme-color" content="#14243D">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="NETTARA">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <title>NETTARA | Wealth Management</title>
 
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="budget.css">
-    
+    <link rel="stylesheet" href="Budget.css">
 </head>
 
 <body>
@@ -23,7 +31,6 @@
         </div>
 
         <nav class="sidebar-nav">
-
             <button class="nav-link active" data-section="dashboard"><span>◈</span> Dashboard</button>
             <button class="nav-link" data-section="portfolio"><span>▤</span> Portfolio</button>
             <button class="nav-link" data-section="assets"><span>◆</span> Assets</button>
@@ -34,7 +41,6 @@
             <button class="nav-link" data-section="budget"><span>▤</span> Budget</button>
             <button class="nav-link" data-section="our-team"><span>♙</span> Our Team</button>
             <button class="nav-link" data-section="settings"><span>⚙</span> Settings</button>
-
         </nav>
 
         <div class="sidebar-footer">
@@ -62,6 +68,13 @@
                     <option value="EUR">EUR</option>
                     <option value="GBP">GBP</option>
                 </select>
+                <p id="storage-status" class="storage-status" role="status" aria-live="polite">
+                    Data is saved on this device.
+                </p>
+                <button id="install-app" class="install-app-button" type="button" hidden>
+                    Install app
+                </button>
+                <p id="install-help" class="install-help" role="status" aria-live="polite" hidden></p>
             </div>
 
         </header>
@@ -80,15 +93,9 @@
             </div>
 
 
-            <!-- NETTARA DASHBOARD BANNER -->
+            <!-- DASHBOARD BANNER -->
 
             <div class="dashboard-banner">
-
-                <img
-                    src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1800&q=85"
-                    alt="Modern architectural skyscrapers"
-                    class="dashboard-banner-image"
-                >
 
                 <div class="dashboard-banner-overlay">
                     <p>THE NETTARA EXPERIENCE</p>
@@ -99,10 +106,12 @@
             </div>
 
 
-            <div class="summary-grid">
+            <!-- FINANCIAL SUMMARY CARDS -->
+
+            <div class="summary-grid dashboard-summary-grid">
 
                 <div class="summary-card">
-                    <p  id="summary-net-worth">Total Net Worth</p>
+                    <p>Total Net Worth</p>
                     <h2 id="net-worth">KSh 0</h2>
                     <span>Your overall financial position</span>
                 </div>
@@ -122,38 +131,13 @@
                 <div class="summary-card">
                     <p>Total Investments</p>
                     <h2 id="total-investments">KSh 0</h2>
-                    <span>Your invested wealth</span>
+                    <span>Your investment holdings</span>
                 </div>
 
             </div>
 
-            <div class="dashboard-grid">
 
-                <div class="card">
-                    <h2>Wealth at a Glance</h2>
-                    <p>See how your assets are distributed.</p>
-                    <div id="dashboard-asset-breakdown"></div>
-                </div>
-
-                <div class="card">
-                    <h2>Financial Health</h2>
-                    <p>Your financial position at a glance.</p>
-
-                    <div id="health-status"></div>
-                    <h2 id="health-percentage">0%</h2>
-
-                    <div class="health-progress">
-                        <div id="health-progress"></div>
-                    </div>
-
-                    <div class="health-details">
-                        <p>Assets: <strong id="health-assets"></strong></p>
-                        <p>Liabilities: <strong id="health-liabilities"></strong></p>
-                        <p>Net Worth: <strong id="health-net-worth"></strong></p>
-                    </div>
-                </div>
-
-            </div>
+            <!-- WEALTH PERFORMANCE -->
 
             <div class="dashboard-grid">
 
@@ -169,6 +153,7 @@
 
             </div>
 
+
             <div class="dashboard-grid">
 
                 <div class="card">
@@ -183,9 +168,104 @@
 
             </div>
 
+
+            <!-- RECENT ACTIVITY -->
+
             <div class="card">
                 <h2>Recent Activity</h2>
                 <div id="recent-activity"></div>
+            </div>
+
+
+            <!-- NET WORTH GOAL - BOTTOM OF DASHBOARD -->
+
+            <div class="net-worth-goal-card card" id="net-worth-goal-card">
+
+                <div class="net-worth-goal-heading">
+                    <div>
+                        <p class="section-eyebrow">YOUR NEXT MILESTONE</p>
+                        <h2>Net Worth Goal</h2>
+                        <p>Set a target and watch your overall wealth progress.</p>
+                    </div>
+
+                    <span class="goal-status" id="net-worth-goal-status">Not set</span>
+                </div>
+
+                <div id="net-worth-goal-empty" class="net-worth-goal-empty">
+                    <p>You haven't set a net worth goal yet.</p>
+                </div>
+
+                <div id="net-worth-goal-progress-area" hidden>
+
+                    <div class="net-worth-goal-figures">
+                        <div>
+                            <span>Current net worth</span>
+                            <strong id="net-worth-goal-current">KSh 0</strong>
+                        </div>
+
+                        <div>
+                            <span>Target</span>
+                            <strong id="net-worth-goal-target-display">KSh 0</strong>
+                        </div>
+                    </div>
+
+                    <div class="goal-progress-track">
+                        <div id="net-worth-goal-progress-fill"></div>
+                    </div>
+
+                    <div class="net-worth-goal-footer">
+                        <strong id="net-worth-goal-percent">0% complete</strong>
+                        <span id="net-worth-goal-date-display"></span>
+                    </div>
+
+                </div>
+
+                <form id="net-worth-goal-form" class="net-worth-goal-form">
+
+                    <div class="net-worth-goal-inputs">
+
+                        <label for="net-worth-goal-input">
+                            Target net worth
+                            <input
+                                type="number"
+                                id="net-worth-goal-input"
+                                min="1"
+                                step="1"
+                                placeholder="e.g. 5000000"
+                                required
+                            >
+                        </label>
+
+                        <label for="net-worth-goal-date">
+                            Target date (optional)
+                            <input type="date" id="net-worth-goal-date">
+                        </label>
+
+                    </div>
+
+                    <div class="net-worth-goal-actions">
+                        <button
+                            type="submit"
+                            class="budget-primary-button"
+                            id="net-worth-goal-submit"
+                        >Set goal</button>
+
+                        <button
+                            type="button"
+                            class="net-worth-goal-clear"
+                            id="net-worth-goal-clear"
+                            hidden
+                        >Remove goal</button>
+                    </div>
+
+                    <p
+                        class="net-worth-goal-message"
+                        id="net-worth-goal-message"
+                        aria-live="polite"
+                    ></p>
+
+                </form>
+
             </div>
 
         </section>
@@ -232,15 +312,97 @@
 
         <section id="assets" class="page-section">
 
-            <div class="section-heading">
-                <p class="section-eyebrow">WHAT YOU OWN</p>
-                <h1>Your Assets</h1>
-                <p>Manage and monitor your valuable possessions.</p>
+            <div class="page-hero-banner assets-hero">
+                <div class="page-hero-content">
+                    <span>YOUR WEALTH, IN ONE PLACE</span>
+                    <h1>What You Own.</h1>
+                    <p>A clear overview of the assets that make up your wealth.</p>
+                </div>
             </div>
 
-            <div class="card">
-                <h2>Asset Overview</h2>
+            <div class="section-heading">
+                <p class="section-eyebrow">ASSET MANAGEMENT</p>
+                <h1>Your Assets</h1>
+                <p>See the value and composition of everything you own.</p>
+            </div>
+
+            <div class="summary-grid asset-summary-grid">
+
+                <div class="summary-card asset-total-card">
+                    <p>Total Assets</p>
+                    <h2 id="assets-total-value">KSh 0</h2>
+                    <span>Overall asset value</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Cash & Savings</p>
+                    <h2 id="assets-cash-value">KSh 0</h2>
+                    <span>Cash held and savings</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Property</p>
+                    <h2 id="assets-property-value">KSh 0</h2>
+                    <span>Property holdings</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Vehicles</p>
+                    <h2 id="assets-vehicles-value">KSh 0</h2>
+                    <span>Vehicle value</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Investments</p>
+                    <h2 id="assets-investments-value">KSh 0</h2>
+                    <span>Investment holdings</span>
+                </div>
+
+            </div>
+
+            <p class="financial-data-note">
+                The overall figures include NETTARA's illustrative starting values
+                as well as records you add. The table below shows records entered by you.
+            </p>
+
+            <div class="dashboard-grid asset-insights-grid">
+
+                <div class="card asset-chart-card">
+                    <div class="card-heading-copy">
+                        <p class="section-eyebrow">YOUR ASSET MIX</p>
+                        <h2>Asset Allocation</h2>
+                        <p>How your overall assets are distributed.</p>
+                    </div>
+
+                    <div id="assets-allocation-chart" class="wealth-chart-area"></div>
+                </div>
+
+                <div class="card asset-chart-card">
+                    <div class="card-heading-copy">
+                        <p class="section-eyebrow">VALUE BREAKDOWN</p>
+                        <h2>Where Your Wealth Sits</h2>
+                        <p>Compare the value of each asset category.</p>
+                    </div>
+
+                    <div id="assets-breakdown-chart" class="wealth-chart-area"></div>
+                </div>
+
+            </div>
+
+            <div class="card records-table-card">
+
+                <div class="records-section-heading">
+                    <div>
+                        <p class="section-eyebrow">YOUR ENTRIES</p>
+                        <h2>Recorded Assets</h2>
+                        <p>Assets and investments you have added to NETTARA.</p>
+                    </div>
+
+                    <span id="assets-record-count" class="section-count">0 records</span>
+                </div>
+
                 <div id="assets-table"></div>
+
             </div>
 
         </section>
@@ -250,15 +412,85 @@
 
         <section id="liabilities" class="page-section">
 
-            <div class="section-heading">
-                <p class="section-eyebrow">WHAT YOU OWE</p>
-                <h1>Your Liabilities</h1>
-                <p>Keep track of loans, mortgages and outstanding debts.</p>
+            <div class="page-hero-banner liabilities-hero">
+                <div class="page-hero-content">
+                    <span>STAY IN CONTROL</span>
+                    <h1>What You Owe.</h1>
+                    <p>Understand your financial commitments and keep track of what you owe.</p>
+                </div>
             </div>
 
-            <div class="card">
-                <h2>Liability Overview</h2>
+            <div class="section-heading">
+                <p class="section-eyebrow">LIABILITY MANAGEMENT</p>
+                <h1>Your Liabilities</h1>
+                <p>A clear view of your outstanding balances and commitments.</p>
+            </div>
+
+            <div class="summary-grid liability-summary-grid">
+
+                <div class="summary-card liability-total-card">
+                    <p>Total Outstanding</p>
+                    <h2 id="liabilities-total">KSh 0</h2>
+                    <span>Overall liabilities</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Recorded Liabilities</p>
+                    <h2 id="liabilities-count">0</h2>
+                    <span>Entries added by you</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Monthly Repayments</p>
+                    <h2 id="liabilities-monthly-value">KSh 0</h2>
+                    <span>Based on repayment details entered</span>
+                </div>
+
+            </div>
+
+            <p class="financial-data-note">
+                The overall outstanding figure includes NETTARA's illustrative starting value
+                and liabilities you add. The table and repayment details below are based on your own records.
+            </p>
+
+            <div class="dashboard-grid liability-insights-grid">
+
+                <div class="card liability-chart-card">
+                    <div class="card-heading-copy">
+                        <p class="section-eyebrow">LIABILITY COMPOSITION</p>
+                        <h2>Liability Breakdown</h2>
+                        <p>See how your recorded and starting liabilities are distributed.</p>
+                    </div>
+
+                    <div id="liabilities-allocation-chart" class="wealth-chart-area"></div>
+                </div>
+
+                <div class="card liability-chart-card">
+                    <div class="card-heading-copy">
+                        <p class="section-eyebrow">OUTSTANDING BALANCES</p>
+                        <h2>What You Owe</h2>
+                        <p>Compare the value of your liability categories.</p>
+                    </div>
+
+                    <div id="liabilities-breakdown-chart" class="wealth-chart-area"></div>
+                </div>
+
+            </div>
+
+            <div class="card records-table-card">
+
+                <div class="records-section-heading">
+                    <div>
+                        <p class="section-eyebrow">YOUR COMMITMENTS</p>
+                        <h2>Recorded Liabilities</h2>
+                        <p>Loans, mortgages and other liabilities you have entered.</p>
+                    </div>
+
+                    <span id="liabilities-record-count" class="section-count">0 records</span>
+                </div>
+
                 <div id="liabilities-table"></div>
+
             </div>
 
         </section>
@@ -349,14 +581,87 @@
 
         <section id="my-records" class="page-section">
 
+            <div class="page-hero-banner records-hero">
+                <div class="page-hero-content">
+                    <span>YOUR FINANCIAL PICTURE</span>
+                    <h1>Every Record, In One Place.</h1>
+                    <p>Keep your financial information organised and easy to manage.</p>
+                </div>
+            </div>
+
             <div class="section-heading">
                 <p class="section-eyebrow">YOUR FINANCIAL DATA</p>
                 <h1>My Records</h1>
-                <p>View, edit and manage your financial records.</p>
+                <p>View, search, edit and manage the financial records you have entered.</p>
             </div>
 
-            <div class="card">
+            <div class="summary-grid records-summary-grid">
+
+                <div class="summary-card">
+                    <p>Total Records</p>
+                    <h2 id="records-total-count">0</h2>
+                    <span>Financial entries saved</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Recorded Assets</p>
+                    <h2 id="records-assets-total">KSh 0</h2>
+                    <span>Assets and investments entered</span>
+                </div>
+
+                <div class="summary-card">
+                    <p>Recorded Liabilities</p>
+                    <h2 id="records-liabilities-total">KSh 0</h2>
+                    <span>Outstanding amounts entered</span>
+                </div>
+
+            </div>
+
+            <div class="card records-chart-card">
+
+                <div class="card-heading-copy">
+                    <p class="section-eyebrow">YOUR RECORDS AT A GLANCE</p>
+                    <h2>Records by Category</h2>
+                    <p>Understand the categories represented in your saved records.</p>
+                </div>
+
+                <div id="records-category-chart" class="wealth-chart-area"></div>
+
+            </div>
+
+            <div class="card records-table-card">
+
+                <div class="records-section-heading records-toolbar-heading">
+                    <div>
+                        <p class="section-eyebrow">RECORD MANAGEMENT</p>
+                        <h2>All Financial Records</h2>
+                        <p>Your saved entries, ready to review or update.</p>
+                    </div>
+
+                    <span id="records-visible-count" class="section-count">0 records</span>
+                </div>
+
+                <div class="records-toolbar">
+
+                    <label class="records-search-field" for="records-search">
+                        <span>Search records</span>
+                        <input type="search" id="records-search" placeholder="Search by name or category...">
+                    </label>
+
+                    <label class="records-filter-field" for="records-type-filter">
+                        <span>Record type</span>
+                        <select id="records-type-filter">
+                            <option value="all">All records</option>
+                            <option value="asset">Assets</option>
+                            <option value="investment">Investments</option>
+                            <option value="liability">Liabilities</option>
+                        </select>
+                    </label>
+
+                </div>
+
                 <div id="records-container"></div>
+
             </div>
 
         </section>
@@ -427,6 +732,7 @@
                     </div>
                 </div>
 
+
                 <div class="budget-summary-grid">
 
                     <div class="budget-summary-card">
@@ -455,6 +761,7 @@
 
                 </div>
 
+
                 <div class="budget-card">
 
                     <div class="budget-card-heading">
@@ -469,6 +776,7 @@
                     <div id="budget-health"></div>
 
                 </div>
+
 
                 <div class="budget-card">
 
@@ -533,6 +841,7 @@
 
                 </div>
 
+
                 <div class="budget-card">
 
                     <div class="budget-card-heading">
@@ -546,6 +855,7 @@
                     <div id="budget-transaction-history"></div>
 
                 </div>
+
 
                 <details class="budget-card">
 
@@ -567,6 +877,7 @@
                     </div>
 
                     <div id="budget-categories"></div>
+
 
                     <div class="budget-card-heading">
                         <div>
@@ -605,6 +916,7 @@
 
                     <div id="budget-goals-list"></div>
 
+
                     <div class="budget-card-heading">
                         <div>
                             <p class="section-eyebrow">DETAILED VIEW</p>
@@ -616,6 +928,7 @@
                         <p class="chart-empty-message">Your spending breakdown will appear here once you record expenses.</p>
                     </div>
 
+
                     <div class="budget-card-heading">
                         <div>
                             <h2>Cash Flow Trend</h2>
@@ -625,6 +938,7 @@
                     <div id="budget-cashflow-chart" class="budget-chart-area">
                         <p class="chart-empty-message">Your cash flow chart will appear here once you record transactions.</p>
                     </div>
+
 
                     <div class="budget-card-heading">
                         <div>
@@ -636,6 +950,7 @@
                         <p class="chart-empty-message">Your monthly comparison will appear here once you record transactions.</p>
                     </div>
 
+
                     <div class="budget-card-heading">
                         <div>
                             <h2>Budget Insights</h2>
@@ -645,6 +960,7 @@
                     <div id="budget-insights"></div>
 
                 </details>
+
 
                 <p class="budget-disclaimer">
                     Budget figures are based on transactions entered by you.
@@ -680,8 +996,8 @@
 
                 <div class="team-profile-photo-wrapper">
                     <img
-                        src="aurel-ogada.jpg"
-                        alt="Aurel Ogada, Managing Director of NETTARA"
+                        src="icons/icon.svg"
+                        alt="NETTARA brand mark"
                         class="team-profile-image"
                     >
                 </div>
@@ -690,14 +1006,13 @@
 
                     <p class="section-eyebrow">LEADERSHIP</p>
 
-                    <h2>Aurel Ogada</h2>
+                    <h2>NETTARA Team</h2>
 
-                    <h3>Managing Director</h3>
+                    <h3>Product Team</h3>
 
                     <p>
-                        Aurel leads NETTARA's vision and strategic direction,
-                        with a focus on building a platform that makes
-                        personal wealth tracking clearer and more accessible.
+                        Our team is focused on making personal wealth tracking
+                        clearer and more accessible.
                     </p>
 
                     <div class="team-profile-divider"></div>
