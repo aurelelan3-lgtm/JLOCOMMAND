@@ -1,4 +1,4 @@
-const CACHE_NAME = "nettara-shell-v1";
+const CACHE_NAME = "nettara-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,9 +13,13 @@ const APP_SHELL = [
 ].map((path) => new URL(path, self.registration.scope).href);
 
 self.addEventListener("install", (event) => {
+  const freshRequests = APP_SHELL.map(
+    (url) => new Request(url, { cache: "reload" }),
+  );
+
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(freshRequests))
       .then(() => self.skipWaiting()),
   );
 });
@@ -40,7 +44,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "reload" })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
@@ -54,7 +58,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: "reload" })
       .then(async (response) => {
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);

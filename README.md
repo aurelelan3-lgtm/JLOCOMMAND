@@ -2,6 +2,8 @@
 
 NETTARA is a mobile-friendly wealth and budget tracker. The static app works as an installable PWA and stores data in the browser by default. When served locally by FastAPI, it can also persist app state in PostgreSQL.
 
+**Live website:** [Open NETTARA on GitHub Pages](https://aurelelan3-lgtm.github.io/JLOCOMMAND/)
+
 ## Run the app with PostgreSQL locally
 
 Requirements: Python 3.10+, Docker Compose, and Node.js 22+.
